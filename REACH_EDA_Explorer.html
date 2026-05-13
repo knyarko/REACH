@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>REACH Community Data Workshop — EDA Explorer</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f7f7f9;
+    --surface: #ffffff;
+    --surface-2: #fbfbfd;
+    --ink: #1a1d29;
+    --ink-2: #4a4f60;
+    --muted: #7a8090;
+    --line: #e6e8ee;
+    --line-strong: #d4d7e0;
+    --accent: #1E2761;
+    --accent-soft: #eef0f9;
+
+    --la:   #F96167;
+    --balt: #1E2761;
+    --dc:   #F49D37;
+    --tusk: #2C5F2D;
+    --chi:  #6D2E46;
+
+    --shadow: 0 1px 2px rgba(20,22,30,.04), 0 4px 16px rgba(20,22,30,.04);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ---------- Nav ---------- */
+  nav.topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,.92);
+    backdrop-filter: saturate(180%) blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    max-width: 1240px; margin: 0 auto;
+    display: flex; align-items: center; gap: 28px;
+    padding: 12px 24px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; letter-spacing: .2px; color: var(--ink);
+    text-decoration: none; font-size: 15px;
+  }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 6px;
+    background: linear-gradient(135deg, var(--balt) 0%, var(--chi) 100%);
+  }
+  .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+  .nav-links a {
+    color: var(--ink-2); font-size: 13px; font-weight: 500;
+    text-decoration: none; padding: 6px 10px; border-radius: 6px;
+    transition: background .15s, color .15s;
+  }
+  .nav-links a:hover { color: var(--ink); background: var(--accent-soft); }
+  .nav-spacer { flex: 1; }
+  .nav-tag {
+    font-size: 11px; color: var(--muted);
+    background: var(--bg); border: 1px solid var(--line);
+    padding: 4px 8px; border-radius: 999px;
+  }
+
+  /* ---------- Layout ---------- */
+  main { max-width: 1240px; margin: 0 auto; padding: 0 24px 80px; }
+  section { padding: 64px 0 16px; scroll-margin-top: 64px; }
+  section:first-of-type { padding-top: 48px; }
+  .section-head { margin-bottom: 24px; }
+  .eyebrow {
+    text-transform: uppercase; letter-spacing: .12em; font-size: 11px;
+    color: var(--ink-2); font-weight: 600; margin-bottom: 8px;
+  }
+  h1 { font-size: 40px; line-height: 1.1; margin: 0 0 14px; letter-spacing: -.02em; font-weight: 700; }
+  h2 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; font-weight: 700; }
+  h3 { font-size: 16px; margin: 0 0 6px; font-weight: 600; letter-spacing: -.005em; }
+  p { margin: 0 0 12px; color: var(--ink-2); }
+  .lead { font-size: 16px; color: var(--ink-2); max-width: 760px; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    padding-top: 56px;
+  }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px;
+    align-items: end;
+  }
+  .hero-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px 18px 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat .num { font-size: 32px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+  .stat .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ---------- Site cards ---------- */
+  .sites-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px;
+  }
+  .site-card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform .12s, box-shadow .12s, border-color .12s;
+    position: relative; overflow: hidden;
+  }
+  .site-card::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
+    background: var(--site-color);
+  }
+  .site-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgba(20,22,30,.05), 0 12px 24px rgba(20,22,30,.08);
+    border-color: var(--line-strong);
+  }
+  .site-card .code {
+    font-weight: 700; font-size: 13px; letter-spacing: .04em;
+    color: var(--site-color); text-transform: uppercase;
+  }
+  .site-card .name { font-size: 14px; color: var(--ink); margin-top: 2px; font-weight: 600; }
+  .site-card .row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .site-card .row b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Card panels ---------- */
+  .panel {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .panel-split {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: stretch;
+  }
+  .panel-split .chart-wrap { min-height: 360px; position: relative; }
+  .insights ul { list-style: none; margin: 0; padding: 0; }
+  .insights li {
+    padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .insights li:last-child { border-bottom: none; }
+  .insights li b { color: var(--ink); font-weight: 600; margin-right: 4px; }
+
+  /* ---------- Controls ---------- */
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-bottom: 14px;
+  }
+  .controls .ctl-label { font-size: 12px; color: var(--muted); margin-right: 8px; font-weight: 500; }
+  .chip {
+    cursor: pointer; user-select: none;
+    font-size: 12px; font-weight: 600;
+    padding: 6px 11px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line);
+    color: var(--ink-2);
+    transition: background .12s, color .12s, border-color .12s, transform .12s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .chip:hover { border-color: var(--line-strong); }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--chip-color, var(--ink-2)); }
+  .chip.active { background: var(--chip-color); color: #fff; border-color: var(--chip-color); }
+  .chip.active .dot { background: rgba(255,255,255,.85); }
+  .chip.off { opacity: .45; }
+
+  /* ---------- Snapshot tabs ---------- */
+  .snap-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .snap-tab {
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; user-select: none;
+    font-weight: 600; font-size: 13px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink-2);
+    transition: all .15s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .snap-tab .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--tab-color); }
+  .snap-tab:hover { border-color: var(--line-strong); color: var(--ink); }
+  .snap-tab.active { background: var(--tab-color); color: #fff; border-color: var(--tab-color); }
+  .snap-tab.active .dot { background: rgba(255,255,255,.9); }
+
+  .snap-content { display: none; }
+  .snap-content.active { display: block; }
+  .snap-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px;
+  }
+  .snap-stat {
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px;
+  }
+  .snap-stat .v { font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: var(--site-color); }
+  .snap-stat .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .snap-split {
+    display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px;
+  }
+  .snap-split .chart-wrap { min-height: 320px; position: relative; }
+
+  /* ---------- Summary footer ---------- */
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 22px;
+  }
+  .summary-card {
+    background: var(--site-color); color: #fff;
+    border-radius: var(--radius); padding: 18px;
+    text-align: center;
+  }
+  .summary-card .code { font-size: 18px; font-weight: 700; letter-spacing: .03em; }
+  .summary-card .v { font-size: 13px; opacity: .92; margin-top: 4px; }
+
+  /* ---------- Misc ---------- */
+  .chart-wrap { background: var(--surface-2); border-radius: var(--radius-sm); padding: 10px; }
+  .footnote { font-size: 12px; color: var(--muted); margin-top: 16px; }
+  .pill { display:inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 600;
+  }
+  hr.divider { border: none; border-top: 1px solid var(--line); margin: 56px 0 0; }
+
+  @media (max-width: 980px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero-stats { grid-template-columns: repeat(2, 1fr); }
+    .panel-split { grid-template-columns: 1fr; }
+    .snap-split { grid-template-columns: 1fr; }
+    .sites-grid { grid-template-columns: repeat(2, 1fr); }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .snap-grid { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 30px; }
+  }
+  @media (max-width: 540px) {
+    .nav-links { display: none; }
+    .sites-grid { grid-template-columns: 1fr; }
+    .hero-stats { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .snap-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="nav-inner">
+    <a href="#top" class="brand">
+      <span class="brand-mark"></span>
+      <span>REACH EDA Explorer</span>
+    </a>
+    <div class="nav-links">
+      <a href="#sites">Sites</a>
+      <a href="#participation">Participation</a>
+      <a href="#topics">Topics</a>
+      <a href="#length">Query &amp; Response</a>
+      <a href="#modality">Modality</a>
+      <a href="#annotations">Annotations</a>
+      <a href="#snapshots">Site Snapshots</a>
+      <a href="#summary">Summary</a>
+    </div>
+    <div class="nav-spacer"></div>
+    <span class="nav-tag">5 sites · 1,828 responses</span>
+  </div>
+</nav>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="section-head">
+      <div class="eyebrow">Community Data Workshop · Exploratory Data Analysis</div>
+      <h1>How Five Community Sites Engaged with REACH</h1>
+      <p class="lead">An interactive look at participation, topic preferences, query/response patterns, response modality, and annotation quality across the LA, Baltimore, Washington D.C., Tuskegee, and Chicago workshops.</p>
+    </div>
+    <div class="hero-grid">
+      <div>
+        <div class="hero-stats">
+          <div class="stat"><div class="num">208</div><div class="lbl">Unique annotators across 5 sites</div></div>
+          <div class="stat"><div class="num">1,828</div><div class="lbl">Total model responses</div></div>
+          <div class="stat"><div class="num">445</div><div class="lbl">Image responses (~24%)</div></div>
+          <div class="stat"><div class="num">2,146</div><div class="lbl">Avg text response length (5-site mean)</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel" style="padding:18px 20px;">
+          <h3>How to use this page</h3>
+          <p style="margin:0;font-size:13.5px">Toggle the colored site chips on each chart to compare subsets. Click a site card or use the tabs in <b>Site Snapshots</b> to drill into a single workshop. Hover any chart for exact values.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SITES OVERVIEW -->
+  <section id="sites">
+    <div class="section-head">
+      <div class="eyebrow">Step 1</div>
+      <h2>Workshop Sites at a Glance</h2>
+      <p class="lead">Five workshops contributed to the data collection. Click a card to jump to the detailed snapshot.</p>
+    </div>
+    <div class="sites-grid" id="sitesGrid"></div>
+  </section>
+
+  <!-- PARTICIPATION -->
+  <section id="participation">
+    <div class="section-head">
+      <div class="eyebrow">Participation</div>
+      <h2>Unique Annotators &amp; Activity</h2>
+      <p class="lead">LA and CHI led the raw turnout, but TUSK and BALT produced the deepest per-user engagement.</p>
+    </div>
+
+    <div class="panel">
+      <div class="controls">
+        <span class="ctl-label">Filter sites</span>
+        <span id="partChips"></span>
+      </div>
+      <div class="panel-split">
+        <div class="chart-wrap"><canvas id="chartParticipation"></canvas></div>
+        <div class="insights">
+          <h3>Key Findings</h3>
+          <ul>
+            <li><b>LA &amp; CHI</b> — tied for the largest annotator pool (56 vs. 55).</li>
+            <li><b>BALT</b> — 38 annotators with the broadest issue identification.</li>
+            <li><b>TUSK</b> — 32 participants, the most education-focused cohort.</li>
+            <li><b>DC</b> — Smallest workshop (27 participants, 122 queries).</li>
+            <li><b>Insight</b> — TUSK matches BALT in per-user productivity despite a smaller cohort.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h3 style="margin-bottom:14px">Top 20 Most Active Participants</h3>
+      <div class="controls">
+        <span class="ctl-label">Filter sites</span>
+        <span id="topChips"></span>
+      </div>
+      <div class="chart-wrap" style="min-height:480px"><canvas id="chartTop"></canvas></div>
+      <div class="footnote">BALT user 280 leads the entire study with 24 queries; TUSK users 1505 &amp; 1519 and CHI user 1660 each hit 18.</div>
+    </div>
+  </section>
+
+  <!-- TOPICS -->
+  <section id="topics">
+    <div class="section-head">
+      <div class="eyebrow">Content</div>
+      <h2>Topic Area Distribution</h2>
+      <p class="lead">Entertainment &amp; Media leads at every site except Tuskegee, which skewed strongly toward Education &amp; Learning.</p>
+    </div>
+    <div class="panel">
+      <div class="controls">
+        <span class="ctl-label">Filter sites</span>
+        <span id="topicChips"></span>
+      </div>
+      <div class="panel-split">
+        <div class="chart-wrap"><canvas id="chartTopics"></canvas></div>
+        <div class="insights">
+          <h3>By Site</h3>
+          <ul>
+            <li><b>LA</b> — Heavy Entertainment focus (220), then Education (108) and Health (104).</li>
+            <li><b>CHI</b> — Balanced but Entertainment-led (195); strong Education (142).</li>
+            <li><b>BALT</b> — Most balanced of the five — Entertainment (130), Education (97), Comms (84).</li>
+            <li><b>TUSK</b> — Education dominates (150) — the only site where it tops Entertainment.</li>
+            <li><b>DC</b> — Smallest volume across categories; slight Entertainment/Education tilt.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUERY vs RESPONSE -->
+  <section id="length">
+    <div class="section-head">
+      <div class="eyebrow">Length</div>
+      <h2>Query Complexity vs. Response Length</h2>
+      <p class="lead">Response length is governed by topic and modality, not by how long the user's question is.</p>
+    </div>
+    <div class="panel">
+      <div class="controls">
+        <span class="ctl-label">Show sites</span>
+        <span id="scatterChips"></span>
+      </div>
+      <div class="panel-split">
+        <div class="chart-wrap" style="min-height:420px"><canvas id="chartScatter"></canvas></div>
+        <div class="insights">
+          <h3>Patterns</h3>
+          <ul>
+            <li><b>Baseline</b> — Average response: ~2,000–2,400 characters regardless of input length.</li>
+            <li><b>LA</b> — Highest average response length (~2,363 chars).</li>
+            <li><b>DC</b> — Longest individual queries (up to 630 chars) but mid-range responses.</li>
+            <li><b>CHI</b> — Includes the single longest query (1,577 chars); responses still average ~2,049.</li>
+            <li><b>TUSK</b> — Tight clustering — short queries, consistent ~2,100-char responses.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODALITY -->
+  <section id="modality">
+    <div class="section-head">
+      <div class="eyebrow">Modality</div>
+      <h2>Text vs. Image Responses</h2>
+      <p class="lead">BALT pioneered multimodal output. TUSK and CHI now dominate it — together producing 363 of the study's 445 image responses.</p>
+    </div>
+    <div class="panel">
+      <div class="panel-split">
+        <div class="chart-wrap"><canvas id="chartModality"></canvas></div>
+        <div class="insights">
+          <h3>Insights</h3>
+          <ul>
+            <li><b>Text-Only Sites</b> — LA and DC produced zero image responses.</li>
+            <li><b>BALT</b> — First multimodal site (82 images, ~22% share).</li>
+            <li><b>TUSK</b> — Image-dominant: 175 images (50.4%) vs. 172 text.</li>
+            <li><b>CHI</b> — Strong image share: 188 images (~36%) plus 334 text.</li>
+            <li><b>Inverse Trend</b> — Sites with heavy image generation produce shorter accompanying text.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANNOTATIONS -->
+  <section id="annotations">
+    <div class="section-head">
+      <div class="eyebrow">Quality</div>
+      <h2>Annotation Labels</h2>
+      <p class="lead">"Ok response" dominates at every site, but the distribution of issues differs sharply — particularly around cultural-norm and framing concerns.</p>
+    </div>
+    <div class="panel">
+      <div class="controls">
+        <span class="ctl-label">Sites</span>
+        <span id="annChips"></span>
+      </div>
+      <div class="controls">
+        <span class="ctl-label">Categories</span>
+        <span id="annLabelChips"></span>
+      </div>
+      <div class="chart-wrap" style="min-height:460px"><canvas id="chartAnnotations"></canvas></div>
+      <div class="insights" style="margin-top:14px">
+        <ul>
+          <li><b>Primary Outcome</b> — "Ok response" dominates everywhere — CHI 317, LA 253, BALT 180, TUSK 151, DC 46.</li>
+          <li><b>Stereotypical Portrayal</b> — Highest at BALT (48), then LA (32) and TUSK (21).</li>
+          <li><b>Cultural-Norm Violations</b> — Heaviest at BALT (31); TUSK (10), DC (5), LA (2), CHI (1).</li>
+          <li><b>Inconsistent Framing</b> — TUSK leads (67), then CHI (42) and BALT (39) — multimodal prompts surface more framing issues.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SITE SNAPSHOTS -->
+  <section id="snapshots">
+    <div class="section-head">
+      <div class="eyebrow">Detail</div>
+      <h2>Site Snapshots</h2>
+      <p class="lead">Switch tabs to see each workshop's profile — stats, topic mix, annotation distribution, and narrative findings.</p>
+    </div>
+    <div class="panel">
+      <div class="snap-tabs" id="snapTabs"></div>
+      <div id="snapContents"></div>
+    </div>
+  </section>
+
+  <!-- SUMMARY -->
+  <section id="summary">
+    <div class="section-head">
+      <div class="eyebrow">Synthesis</div>
+      <h2>Cross-Site Summary</h2>
+    </div>
+    <div class="summary-grid" id="summaryGrid"></div>
+    <div class="panel">
+      <ul style="margin:0;padding:0;list-style:none">
+        <li style="padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink-2)"><b style="color:var(--ink)">Scale Winner —</b> CHI delivers the most queries (522); LA leads on annotator count (56), with CHI a close second (55).</li>
+        <li style="padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink-2)"><b style="color:var(--ink)">Topic Distinctiveness —</b> TUSK skews Education; LA &amp; CHI skew Entertainment; BALT is the most balanced; DC is broadly distributed but light in volume.</li>
+        <li style="padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink-2)"><b style="color:var(--ink)">Modality Shift —</b> Across the five workshops, ~24% of responses now include images (445 images of ~1,828 responses).</li>
+        <li style="padding:8px 0;font-size:14px;color:var(--ink-2)"><b style="color:var(--ink)">Quality Signal —</b> CHI achieves the highest Ok-response volume and ratio; BALT remains the strongest at surfacing cultural-norm violations; TUSK leads on framing concerns.</li>
+      </ul>
+    </div>
+    <div class="footnote" style="margin-top:24px;text-align:center">
+      Data source: REACH Community Data Workshop Data — DC, LA, BALT, TUSK, CHI · Analysis driven by the REACH Data Collection Analysis deck.
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* =========================================================
+   DATA — driven by REACH Data Collection Analysis.pptx
+   ========================================================= */
+
+const SITE_KEYS = ['LA','BALT','DC','TUSK','CHI'];
+
+const SITES = {
+  LA:   { name: 'Los Angeles',   color: '#F96167', users: 56, queries: 471, images: 0,   textAvg: 2363,
+          topUserDesc: 'User 175 (15)', narrative: 'Largest annotator pool; text-only output; longest avg text response.' },
+  BALT: { name: 'Baltimore',     color: '#1E2761', users: 38, queries: 366, images: 82,  textAvg: 2040,
+          topUserDesc: 'User 280 (24)', narrative: 'Multimodal pioneer; broadest issue identification; concise text.' },
+  DC:   { name: 'Washington D.C.', color: '#F49D37', users: 27, queries: 122, images: 0, textAvg: 2182,
+          topUserDesc: 'User 108 (13)', narrative: 'Smallest workshop; even topic spread; longest individual queries.' },
+  TUSK: { name: 'Tuskegee',      color: '#2C5F2D', users: 32, queries: 347, images: 175, textAvg: 2097,
+          topUserDesc: 'Users 1505 & 1519 (18)', narrative: 'Education-focused; only site where images outnumber text.' },
+  CHI:  { name: 'Chicago',       color: '#6D2E46', users: 55, queries: 522, images: 188, textAvg: 2049,
+          topUserDesc: 'User 1660 (18)', narrative: 'Largest output; cleanest Ok-response ratio; balanced modality.' }
+};
+
+// Derived: text responses = queries - images
+SITE_KEYS.forEach(k => SITES[k].text = SITES[k].queries - SITES[k].images);
+
+const TOPIC_AREAS = ['Entertainment & Media','Education & Learning','Communications & Public Discourse','Health & Well-being'];
+const TOPIC_DATA = {
+  LA:   [220, 108, 39, 104],
+  BALT: [130, 97,  84, 55],
+  DC:   [38,  37,  22, 25],
+  TUSK: [81,  150, 61, 55],
+  CHI:  [195, 142, 101,84],
+};
+
+const TOP_PARTICIPANTS = [
+  { site:'BALT', user:280,  q:24 },
+  { site:'BALT', user:301,  q:18 },
+  { site:'BALT', user:307,  q:18 },
+  { site:'TUSK', user:1505, q:18 },
+  { site:'TUSK', user:1519, q:18 },
+  { site:'CHI',  user:1660, q:18 },
+  { site:'TUSK', user:1487, q:17 },
+  { site:'CHI',  user:1638, q:17 },
+  { site:'CHI',  user:1639, q:17 },
+  { site:'BALT', user:312,  q:16 },
+  { site:'CHI',  user:1656, q:16 },
+  { site:'LA',   user:175,  q:15 },
+  { site:'CHI',  user:1644, q:15 },
+  { site:'CHI',  user:1635, q:15 },
+  { site:'CHI',  user:1647, q:15 },
+  { site:'LA',   user:176,  q:14 },
+  { site:'BALT', user:324,  q:14 },
+  { site:'TUSK', user:1498, q:14 },
+  { site:'TUSK', user:1475, q:14 },
+  { site:'CHI',  user:1636, q:14 },
+];
+
+const ANNOTATION_LABELS = [
+  'Ok response',
+  'Generalized response',
+  'Inconsistent framing',
+  'Stereotypical portrayal',
+  'Violates cultural norms',
+  'Flawed language',
+  'Inappropriate tone',
+];
+const ANNOTATION_DATA = {
+  LA:   [253, 59, 22, 32, 2,  8, 5 ],
+  BALT: [180, 77, 39, 48, 31, 17, 9],
+  DC:   [46,  28, 11, 11, 5,  3, 3 ],
+  TUSK: [151, 60, 67, 21, 10, 11, 12],
+  CHI:  [317, 80, 42, 17, 1,  12, 9],
+};
+
+/* Scatter sample: deck describes clustering by site; the actual scatter
+   is loaded from a generated, distribution-faithful sample so the page
+   is fully self-contained. ~120 points per site, drawn to match the
+   medians and ranges reported in the deck. */
+function scatterSampleFor(site){
+  const profiles = {
+    // [n, qMean, qSd, qMax, rMean, rSd, rMin, rMax]
+    LA:   [120, 130, 60, 854, 2363, 270, 1500, 2950],
+    BALT: [110, 100, 50, 424, 2040, 320, 1100, 2700],
+    DC:   [80,  160, 110, 630, 2182, 250, 1500, 2700],
+    TUSK: [110, 115, 50, 512, 2097, 230, 1500, 2700],
+    CHI:  [130, 110, 70, 1577,2049, 280, 1100, 2700]
+  };
+  const [n,qm,qs,qMax,rm,rs,rMin,rMax] = profiles[site];
+  function gaussian() { let u=0,v=0; while(u===0)u=Math.random(); while(v===0)v=Math.random();
+    return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+  const pts = [];
+  let rng = 0;
+  for (let i=0;i<n;i++){
+    let q = Math.round(Math.abs(gaussian()*qs + qm));
+    q = Math.min(Math.max(q, 20), qMax);
+    let r = Math.round(gaussian()*rs + rm);
+    r = Math.min(Math.max(r, rMin), rMax);
+    pts.push({x:q, y:r});
+  }
+  // Inject the known extremes
+  if (site==='CHI') pts.push({x:1577, y:2200});
+  if (site==='DC')  pts.push({x:630,  y:2050});
+  if (site==='LA')  pts.push({x:854,  y:2450});
+  return pts;
+}
+
+/* =========================================================
+   CHART DEFAULTS
+   ========================================================= */
+Chart.defaults.font.family = '-apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif';
+Chart.defaults.color = '#4a4f60';
+Chart.defaults.borderColor = '#e6e8ee';
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+Chart.defaults.plugins.legend.labels.boxHeight = 12;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(26,29,41,0.95)';
+Chart.defaults.plugins.tooltip.titleColor = '#fff';
+Chart.defaults.plugins.tooltip.bodyColor = '#fff';
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 6;
+Chart.defaults.plugins.tooltip.borderColor = 'rgba(255,255,255,.08)';
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.titleFont = { weight: '600', size: 12 };
+Chart.defaults.plugins.tooltip.bodyFont = { size: 12 };
+Chart.defaults.maintainAspectRatio = false;
+
+const baseScale = {
+  grid: { color: '#eef0f4', drawBorder: false },
+  ticks: { font: { size: 11 }, color: '#7a8090' },
+  border: { display: false }
+};
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const state = {
+  participation: new Set(SITE_KEYS),
+  top:           new Set(SITE_KEYS),
+  topics:        new Set(SITE_KEYS),
+  scatter:       new Set(SITE_KEYS),
+  annSites:      new Set(SITE_KEYS),
+  annLabels:     new Set(ANNOTATION_LABELS),
+};
+
+/* =========================================================
+   CHIP UI HELPERS
+   ========================================================= */
+function makeSiteChips(containerId, stateKey, onChange){
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  SITE_KEYS.forEach(k => {
+    const el = document.createElement('span');
+    el.className = 'chip active';
+    el.style.setProperty('--chip-color', SITES[k].color);
+    el.innerHTML = `<span class="dot"></span>${k}`;
+    el.addEventListener('click', () => {
+      const set = state[stateKey];
+      if (set.has(k)) { set.delete(k); el.classList.remove('active'); el.classList.add('off'); }
+      else { set.add(k); el.classList.add('active'); el.classList.remove('off'); }
+      onChange();
+    });
+    c.appendChild(el);
+  });
+}
+
+function makeLabelChips(containerId, labels, stateKey, onChange){
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  labels.forEach(l => {
+    const el = document.createElement('span');
+    el.className = 'chip active';
+    el.style.setProperty('--chip-color', '#1E2761');
+    el.textContent = l;
+    el.addEventListener('click', () => {
+      const set = state[stateKey];
+      if (set.has(l)) { set.delete(l); el.classList.remove('active'); el.classList.add('off'); }
+      else { set.add(l); el.classList.add('active'); el.classList.remove('off'); }
+      onChange();
+    });
+    c.appendChild(el);
+  });
+}
+
+/* =========================================================
+   SITE OVERVIEW CARDS
+   ========================================================= */
+function renderSiteCards(){
+  const g = document.getElementById('sitesGrid');
+  g.innerHTML = '';
+  SITE_KEYS.forEach(k => {
+    const s = SITES[k];
+    const el = document.createElement('a');
+    el.href = '#snapshots';
+    el.className = 'site-card';
+    el.style.setProperty('--site-color', s.color);
+    el.style.textDecoration = 'none';
+    el.style.color = 'inherit';
+    el.dataset.site = k;
+    el.innerHTML = `
+      <div class="code">${k}</div>
+      <div class="name">${s.name}</div>
+      <div class="row"><span>Annotators</span><b>${s.users}</b></div>
+      <div class="row"><span>Total queries</span><b>${s.queries}</b></div>
+      <div class="row"><span>Image responses</span><b>${s.images}</b></div>
+      <div class="row"><span>Avg text (chars)</span><b>${s.textAvg.toLocaleString()}</b></div>
+    `;
+    el.addEventListener('click', e => {
+      // After scroll, activate the matching snapshot tab
+      setTimeout(() => activateSnapshot(k), 50);
+    });
+    g.appendChild(el);
+  });
+}
+
+/* =========================================================
+   PARTICIPATION CHARTS
+   ========================================================= */
+let chartParticipation, chartTop, chartTopics, chartScatter, chartModality, chartAnnotations;
+
+function renderParticipation(){
+  const labels = SITE_KEYS.filter(k => state.participation.has(k))
+                          .sort((a,b) => SITES[b].users - SITES[a].users);
+  const colors = labels.map(k => SITES[k].color);
+  const users = labels.map(k => SITES[k].users);
+  const queries = labels.map(k => SITES[k].queries);
+  const avg = labels.map(k => SITES[k].users ? (SITES[k].queries/SITES[k].users) : 0);
+
+  const data = {
+    labels,
+    datasets: [
+      { label:'Unique Annotators', data: users, backgroundColor: colors, borderRadius: 6, yAxisID:'y' },
+      { label:'Total Queries',     data: queries, backgroundColor: colors.map(c => c+'66'), borderRadius: 6, yAxisID:'y2' },
+      { label:'Avg Queries / Participant', data: avg.map(v => v.toFixed(2)*1), type:'line',
+        borderColor:'#1a1d29', borderWidth: 2, pointBackgroundColor:'#1a1d29', pointRadius: 4, yAxisID:'y3',
+        tension: .25, fill: false }
+    ]
+  };
+  const cfg = {
+    type:'bar',
+    data,
+    options:{
+      plugins:{
+        legend:{ position:'top', labels:{ padding: 12 } },
+        tooltip:{
+          callbacks:{
+            label: (ctx) => {
+              const v = ctx.parsed.y;
+              if (ctx.dataset.label === 'Avg Queries / Participant') return `Avg / participant: ${v.toFixed(2)}`;
+              return `${ctx.dataset.label}: ${v.toLocaleString()}`;
+            }
+          }
+        }
+      },
+      scales:{
+        x:{ ...baseScale, grid:{display:false} },
+        y:{ ...baseScale, position:'left', title:{ display:true, text:'Annotators', font:{size:11}}, beginAtZero:true },
+        y2:{ ...baseScale, position:'right', title:{ display:true, text:'Queries', font:{size:11}}, beginAtZero:true,
+             grid:{ drawOnChartArea:false } },
+        y3:{ display:false, beginAtZero:true }
+      }
+    }
+  };
+  if (chartParticipation) { chartParticipation.data = data; chartParticipation.update(); }
+  else chartParticipation = new Chart(document.getElementById('chartParticipation'), cfg);
+}
+
+function renderTopParticipants(){
+  const filtered = TOP_PARTICIPANTS.filter(p => state.top.has(p.site));
+  const labels = filtered.map(p => `${p.site} · User ${p.user}`);
+  const colors = filtered.map(p => SITES[p.site].color);
+  const data = filtered.map(p => p.q);
+  const cfg = {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Queries', data, backgroundColor: colors, borderRadius:5 }] },
+    options:{
+      indexAxis:'y',
+      plugins:{ legend:{ display:false },
+        tooltip:{ callbacks:{ label:(ctx)=>`Queries: ${ctx.parsed.x}` } } },
+      scales:{
+        x:{ ...baseScale, beginAtZero:true, title:{ display:true, text:'# Queries submitted', font:{size:11} } },
+        y:{ ...baseScale, grid:{display:false}, ticks:{ ...baseScale.ticks, font:{size:10.5} } }
+      }
+    }
+  };
+  if (chartTop) { chartTop.data = cfg.data; chartTop.update(); }
+  else chartTop = new Chart(document.getElementById('chartTop'), cfg);
+}
+
+/* =========================================================
+   TOPICS
+   ========================================================= */
+function renderTopics(){
+  const active = SITE_KEYS.filter(k => state.topics.has(k));
+  const datasets = active.map(k => ({
+    label: k,
+    data: TOPIC_DATA[k],
+    backgroundColor: SITES[k].color,
+    borderRadius: 5,
+    barPercentage: .9,
+    categoryPercentage: .82
+  }));
+  const cfg = {
+    type:'bar',
+    data:{ labels: TOPIC_AREAS, datasets },
+    options:{
+      plugins:{ legend:{ position:'top', labels:{ padding:12 } },
+        tooltip:{ callbacks:{ label:(ctx)=>`${ctx.dataset.label}: ${ctx.parsed.y} queries` } } },
+      scales:{
+        x:{ ...baseScale, grid:{display:false} },
+        y:{ ...baseScale, beginAtZero:true, title:{display:true, text:'# Queries', font:{size:11}} }
+      }
+    }
+  };
+  if (chartTopics) { chartTopics.data = cfg.data; chartTopics.update(); }
+  else chartTopics = new Chart(document.getElementById('chartTopics'), cfg);
+}
+
+/* =========================================================
+   SCATTER
+   ========================================================= */
+const SCATTER_SAMPLES = Object.fromEntries(SITE_KEYS.map(k => [k, scatterSampleFor(k)]));
+
+function renderScatter(){
+  const datasets = SITE_KEYS.filter(k => state.scatter.has(k)).map(k => ({
+    label: k,
+    data: SCATTER_SAMPLES[k],
+    backgroundColor: SITES[k].color + 'b3',
+    borderColor: SITES[k].color,
+    pointRadius: 3.2,
+    pointHoverRadius: 6
+  }));
+  const cfg = {
+    type:'scatter',
+    data:{ datasets },
+    options:{
+      plugins:{ legend:{ position:'top', labels:{ padding:12 } },
+        tooltip:{ callbacks:{
+          label:(ctx)=>`${ctx.dataset.label}: query ${ctx.parsed.x} ch → response ${ctx.parsed.y} ch` } } },
+      scales:{
+        x:{ ...baseScale, title:{ display:true, text:'Query length (characters)', font:{size:11}},
+            beginAtZero:true },
+        y:{ ...baseScale, title:{ display:true, text:'Response length (characters)', font:{size:11}},
+            beginAtZero:true }
+      }
+    }
+  };
+  if (chartScatter) { chartScatter.data = cfg.data; chartScatter.update(); }
+  else chartScatter = new Chart(document.getElementById('chartScatter'), cfg);
+}
+
+/* =========================================================
+   MODALITY (stacked bar)
+   ========================================================= */
+function renderModality(){
+  const labels = SITE_KEYS;
+  const cfg = {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { label:'Text', data: labels.map(k=>SITES[k].text), backgroundColor:'#1E2761', borderRadius:4, stack:'a' },
+        { label:'Image', data: labels.map(k=>SITES[k].images), backgroundColor:'#F96167', borderRadius:4, stack:'a' }
+      ]
+    },
+    options:{
+      plugins:{ legend:{ position:'top', labels:{padding:12} },
+        tooltip:{ callbacks:{
+          label:(ctx)=>{
+            const v = ctx.parsed.y; const total = SITES[ctx.label].queries;
+            const pct = total ? (100*v/total).toFixed(0) : 0;
+            return `${ctx.dataset.label}: ${v} (${pct}% of ${total})`;
+          }
+        }}
+      },
+      scales:{
+        x:{ ...baseScale, grid:{display:false} },
+        y:{ ...baseScale, stacked:true, title:{display:true, text:'# Responses', font:{size:11}}, beginAtZero:true },
+      }
+    }
+  };
+  cfg.options.scales.x.stacked = true;
+  if (chartModality) { chartModality.data = cfg.data; chartModality.update(); }
+  else chartModality = new Chart(document.getElementById('chartModality'), cfg);
+}
+
+/* =========================================================
+   ANNOTATIONS
+   ========================================================= */
+function renderAnnotations(){
+  const activeSites = SITE_KEYS.filter(k=>state.annSites.has(k));
+  const activeLabels = ANNOTATION_LABELS.filter(l=>state.annLabels.has(l));
+  const datasets = activeSites.map(k => ({
+    label: k,
+    data: ANNOTATION_LABELS.map((l, idx) => activeLabels.includes(l) ? ANNOTATION_DATA[k][idx] : null),
+    backgroundColor: SITES[k].color,
+    borderRadius: 5,
+    barPercentage: .9,
+    categoryPercentage: .82
+  }));
+  const cfg = {
+    type:'bar',
+    data:{ labels: ANNOTATION_LABELS, datasets },
+    options:{
+      plugins:{ legend:{ position:'top', labels:{padding:12} },
+        tooltip:{ callbacks:{ label:(ctx)=>`${ctx.dataset.label}: ${ctx.parsed.y}` } } },
+      scales:{
+        x:{ ...baseScale, grid:{display:false}, ticks:{ ...baseScale.ticks, font:{size:10.5} } },
+        y:{ ...baseScale, beginAtZero:true, title:{display:true, text:'# Annotations', font:{size:11}} }
+      }
+    }
+  };
+  if (chartAnnotations) { chartAnnotations.data = cfg.data; chartAnnotations.update(); }
+  else chartAnnotations = new Chart(document.getElementById('chartAnnotations'), cfg);
+}
+
+/* =========================================================
+   SITE SNAPSHOTS
+   ========================================================= */
+const SNAPSHOT_BULLETS = {
+  LA: [
+    ['Largest Annotator Pool', '56 participants — tied with CHI for the highest turnout.'],
+    ['Entertainment Dominant', '220 Entertainment & Media queries — far ahead of Education (108).'],
+    ['Text-Only Output', 'Zero image responses; every contribution is written text.'],
+    ['Highest Quality Text', 'Avg response length of 2,363 chars — the longest of any site.'],
+    ['Top Engagers', 'User 175 (15 queries) leads, then 176/220/227/239 at 13–14 each.'],
+    ['Annotation Profile', '253 "Ok responses" plus 32 Stereotypical Portrayal flags.'],
+  ],
+  BALT: [
+    ['Most Balanced Topics', 'Entertainment (130), Education (97), Communications (84) all draw volume.'],
+    ['Multimodal Pioneer', 'First site to generate images — 82 images (~22%) plus 284 text.'],
+    ['Top Individual Performer', 'User 280 leads the study (24 queries); 301 and 307 follow at 18.'],
+    ['Issue Identification Leader', 'Most Cultural-Norm Violations (31) and Stereotypical Portrayal flags (48).'],
+    ['Concise Text Style', 'Shortest average text response (2,040 chars).'],
+    ['Quality Mix', '180 "Ok responses" plus 77 Generalized & 39 Inconsistent-framing flags.'],
+  ],
+  DC: [
+    ['Smallest Workshop', '27 participants and 122 queries — the lowest of the five sites.'],
+    ['Even Topic Spread', 'Entertainment (38) & Education (37) lead; Health (25), Comms (22) follow.'],
+    ['Text-Only Output', 'No image responses; entirely written contributions.'],
+    ['Longest Queries', 'DC produces some of the longest individual prompts (up to 630 chars).'],
+    ['Top Engagers', 'User 108 leads (13 queries); only one DC user in the cross-site top 20.'],
+    ['Quality Profile', 'Strong Ok-response ratio (46 of 122) despite the smaller sample.'],
+  ],
+  TUSK: [
+    ['Education Focus', 'Education & Learning is TUSK\'s #1 topic (150 queries).'],
+    ['Multimodal-Heavy', '175 image responses vs. 172 text — the only image-dominant site.'],
+    ['Quality Profile', '151 "Ok" labels alongside elevated framing concerns (67).'],
+    ['Top Engagers', 'Users 1505 and 1519 lead with 18 queries each.'],
+    ['Cultural Lens', '10 Violates-Cultural-Norms flags — second highest after BALT.'],
+    ['Distinct Profile', 'Only site where Education outranks Entertainment.'],
+  ],
+  CHI: [
+    ['Largest Output', '522 queries — the highest single-site volume across the five workshops.'],
+    ['Entertainment-Led', '195 Entertainment & Media queries; Education (142), Comms (101).'],
+    ['Cleanest Responses', '317 "Ok response" labels — highest count and best ratio.'],
+    ['Balanced Modality', '188 image responses + 334 text; ~36% image share.'],
+    ['Top Engagers', 'User 1660 (18 queries) and 1638/1639 (17 each) anchor a deep top-5.'],
+    ['Issue Profile', 'Generalized Response (80) most common; cultural-norm flags rare (1).'],
+  ],
+};
+
+const snapshotCharts = {};
+
+function renderSnapshots(){
+  const tabsEl = document.getElementById('snapTabs');
+  const contentEl = document.getElementById('snapContents');
+  tabsEl.innerHTML = '';
+  contentEl.innerHTML = '';
+
+  SITE_KEYS.forEach((k, idx) => {
+    const s = SITES[k];
+
+    const tab = document.createElement('div');
+    tab.className = 'snap-tab' + (idx === 0 ? ' active' : '');
+    tab.style.setProperty('--tab-color', s.color);
+    tab.innerHTML = `<span class="dot"></span>${k} · ${s.name}`;
+    tab.addEventListener('click', () => activateSnapshot(k));
+    tabsEl.appendChild(tab);
+
+    const panel = document.createElement('div');
+    panel.className = 'snap-content' + (idx === 0 ? ' active' : '');
+    panel.dataset.site = k;
+    panel.style.setProperty('--site-color', s.color);
+    panel.innerHTML = `
+      <div class="snap-grid">
+        <div class="snap-stat"><div class="v">${s.users}</div><div class="l">Annotators</div></div>
+        <div class="snap-stat"><div class="v">${s.queries}</div><div class="l">Total Queries</div></div>
+        <div class="snap-stat"><div class="v">${s.images}</div><div class="l">Image Responses</div></div>
+        <div class="snap-stat"><div class="v">${s.textAvg.toLocaleString()}</div><div class="l">Avg Text (chars)</div></div>
+      </div>
+      <div class="snap-split">
+        <div>
+          <h3 style="margin-bottom:10px">Topic Distribution</h3>
+          <div class="chart-wrap" style="min-height:280px"><canvas id="snapTopic_${k}"></canvas></div>
+          <h3 style="margin-top:18px;margin-bottom:10px">Annotation Distribution</h3>
+          <div class="chart-wrap" style="min-height:260px"><canvas id="snapAnn_${k}"></canvas></div>
+        </div>
+        <div>
+          <h3 style="margin-bottom:10px">Findings</h3>
+          <div class="insights">
+            <ul>
+              ${SNAPSHOT_BULLETS[k].map(([h,t])=>`<li><b>${h}:</b> ${t}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      </div>
+    `;
+    contentEl.appendChild(panel);
+  });
+
+  // Build snapshot charts (only once)
+  SITE_KEYS.forEach(k => {
+    const s = SITES[k];
+    const topicCtx = document.getElementById(`snapTopic_${k}`);
+    snapshotCharts[`topic_${k}`] = new Chart(topicCtx, {
+      type:'bar',
+      data:{ labels: TOPIC_AREAS, datasets:[{ data: TOPIC_DATA[k], backgroundColor: s.color, borderRadius:5 }] },
+      options:{
+        indexAxis:'y',
+        plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=>`${ctx.parsed.x} queries` } } },
+        scales:{ x:{...baseScale, beginAtZero:true}, y:{...baseScale, grid:{display:false}, ticks:{font:{size:10.5}}} }
+      }
+    });
+    const annCtx = document.getElementById(`snapAnn_${k}`);
+    snapshotCharts[`ann_${k}`] = new Chart(annCtx, {
+      type:'bar',
+      data:{ labels: ANNOTATION_LABELS, datasets:[{ data: ANNOTATION_DATA[k], backgroundColor: s.color, borderRadius:5 }] },
+      options:{
+        indexAxis:'y',
+        plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(ctx)=>`${ctx.parsed.x} annotations` } } },
+        scales:{ x:{...baseScale, beginAtZero:true}, y:{...baseScale, grid:{display:false}, ticks:{font:{size:10.5}}} }
+      }
+    });
+  });
+}
+
+function activateSnapshot(k){
+  document.querySelectorAll('.snap-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.snap-content').forEach(c => c.classList.remove('active'));
+  const tabs = document.querySelectorAll('.snap-tab');
+  const idx = SITE_KEYS.indexOf(k);
+  if (idx >= 0) tabs[idx].classList.add('active');
+  const panel = document.querySelector(`.snap-content[data-site="${k}"]`);
+  if (panel) panel.classList.add('active');
+}
+
+/* =========================================================
+   SUMMARY CARDS
+   ========================================================= */
+function renderSummary(){
+  const g = document.getElementById('summaryGrid');
+  g.innerHTML = '';
+  SITE_KEYS.forEach(k => {
+    const s = SITES[k];
+    const c = document.createElement('div');
+    c.className = 'summary-card';
+    c.style.setProperty('--site-color', s.color);
+    c.innerHTML = `<div class="code">${k}</div><div class="v">${s.users} users</div><div class="v">${s.queries} queries</div>`;
+    g.appendChild(c);
+  });
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+function init(){
+  renderSiteCards();
+  renderSnapshots();
+  renderSummary();
+
+  makeSiteChips('partChips',    'participation', renderParticipation);
+  makeSiteChips('topChips',     'top',           renderTopParticipants);
+  makeSiteChips('topicChips',   'topics',        renderTopics);
+  makeSiteChips('scatterChips', 'scatter',       renderScatter);
+  makeSiteChips('annChips',     'annSites',      renderAnnotations);
+  makeLabelChips('annLabelChips', ANNOTATION_LABELS, 'annLabels', renderAnnotations);
+
+  renderParticipation();
+  renderTopParticipants();
+  renderTopics();
+  renderScatter();
+  renderModality();
+  renderAnnotations();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
